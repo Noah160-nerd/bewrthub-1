@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BewertHub – Firmenbewertungen</title>
+<link rel="stylesheet" href="style.css">
+<!-- EmailJS (kostenlos · 200 Mails/Monat) – https://www.emailjs.com -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+</head>
+<body>
+
+<!-- ══ CONSTRUCTION BANNER ══ -->
+<div class="construction-banner" id="constructionBanner">
+  <span class="cb-icon">🚧</span>
+  <span><strong>Diese Webseite befindet sich noch im Aufbau.</strong> Manche Funktionen sind möglicherweise noch nicht vollständig verfügbar.</span>
+  <button class="cb-close" id="closeBanner" title="Schließen">✕</button>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav class="nav" id="mainNav">
+  <div class="nav-logo" onclick="goHome()">Bewert<span>Hub</span></div>
+  <div class="nav-right" id="navRight"></div>
+</nav>
+
+<!-- ══ ADMIN SUB-NAV ══ -->
+<div class="admin-subnav hidden" id="adminSubnav">
+  <button class="at active" onclick="switchAdminTab('dashboard')" id="at-dashboard">◼ Dashboard</button>
+  <button class="at" onclick="switchAdminTab('users')"     id="at-users">◼ Benutzer</button>
+  <button class="at" onclick="switchAdminTab('reviews')"   id="at-reviews">◼ Bewertungen</button>
+  <button class="at" onclick="switchAdminTab('companies')" id="at-companies">◼ Firmen</button>
+</div>
+
+<!-- ══════════════════════════════════
+     HOME
+══════════════════════════════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-title">Firmen ehrlich bewerten</div>
+    <div class="hero-sub">Erfahrungen teilen &middot; Community-Feedback &middot; Vertrauen aufbauen</div>
+    <div class="search-row">
+      <input class="search-inp" id="searchInp" placeholder="Firma suchen..." oninput="renderCoList(this.value)">
+      <button class="btn btn-gold" onclick="gotoAddCo()">+ Firma</button>
+    </div>
+  </div>
+  <div class="stats-strip">
+    <div class="stat-tile"><div class="stat-num" id="statF">0</div><div class="stat-lbl">Firmen</div></div>
+    <div class="stat-tile"><div class="stat-num" id="statR">0</div><div class="stat-lbl">Bewertungen</div></div>
+    <div class="stat-tile"><div class="stat-num" id="statU">0</div><div class="stat-lbl">Mitglieder</div></div>
+  </div>
+  <div class="section-pad">
+    <div class="sec-lbl">Alle Firmen</div>
+    <div id="coList"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     LOGIN
+══════════════════════════════════════ -->
+<div id="page-login" class="page">
+  <div class="max-w-sm">
+    <button class="back-btn" onclick="goHome()">&#8592; Zurück</button>
+    <div class="card">
+      <h2 style="font-size:17px;font-weight:600;margin-bottom:4px">Anmelden</h2>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem">Mit Ihrem Konto einloggen</p>
+      <div class="field">
+        <label class="lbl">E-Mail</label>
+        <input class="inp" id="loginEmail" type="email" placeholder="name@beispiel.de">
+      </div>
+      <div class="field">
+        <label class="lbl">Passwort</label>
+        <input class="inp" id="loginPw" type="password" placeholder="••••••••">
+      </div>
+      <div class="err-msg" id="loginErr">E-Mail oder Passwort falsch.</div>
+      <button class="btn btn-navy btn-full" onclick="doLogin()" style="margin-top:10px">Anmelden</button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--text2)">
+        Noch kein Konto?
+        <span style="color:var(--gold);cursor:pointer;font-weight:600" onclick="showPage('register')">Registrieren</span>
+      </div>
+    </div>
+
+    <!-- Admin Login -->
+    <div class="card" style="border-color:var(--purple)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px">◇</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--text)">Admin-Zugang</div>
+          <div style="font-size:11px;color:var(--text3)">Nur für Administratoren</div>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Benutzername</label>
+        <input class="inp" id="adminUser" placeholder="Benutzername">
+      </div>
+      <div class="field">
+        <label class="lbl">Passwort</label>
+        <input class="inp" id="adminPw" type="password" placeholder="••••••••">
+      </div>
+      <div class="err-msg" id="adminErr">Zugangsdaten falsch.</div>
+      <button class="btn btn-purple btn-full" onclick="doAdminLogin()" style="margin-top:8px">Als Admin anmelden</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     REGISTER
+══════════════════════════════════════ -->
+<div id="page-register" class="page">
+  <div class="max-w-sm">
+    <button class="back-btn" onclick="goHome()">&#8592; Zurück</button>
+    <div class="card">
+      <h2 style="font-size:17px;font-weight:600;margin-bottom:4px">Konto erstellen</h2>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem">Kostenlos und in Sekunden</p>
+
+      <div class="field">
+        <label class="lbl">Vollständiger Name</label>
+        <input class="inp" id="regName" placeholder="Max Mustermann" maxlength="60">
+      </div>
+
+      <div class="field">
+        <label class="lbl">E-Mail-Adresse</label>
+        <input class="inp" id="regEmail" type="email" placeholder="name@beispiel.de">
+      </div>
+
+      <!-- E-Mail-Bestätigung Checkbox -->
+      <label class="check-row">
+        <input type="checkbox" id="regAgree">
+        <span class="check-lbl">
+          Ich bestätige, dass <strong>diese E-Mail-Adresse mir gehört</strong> und ich Zugang zu diesem Postfach habe.
+        </span>
+      </label>
+
+      <div class="field">
+        <label class="lbl">Passwort</label>
+        <div class="pw-toggle">
+          <input class="inp" id="regPw" type="password" placeholder="Mindestens 8 Zeichen" oninput="updatePwStrength()">
+          <button type="button" class="pw-eye" id="pwEyeBtn" onclick="togglePwVisibility('regPw','pwEyeBtn')" title="Passwort anzeigen">👁</button>
+        </div>
+        <div class="pw-strength-wrap">
+          <div class="pw-bar-track"><div class="pw-bar-fill s0" id="pwBar"></div></div>
+          <div class="pw-strength-text" id="pwStrText" style="color:var(--text3)"></div>
+          <div class="pw-req-list">
+            <div class="pw-req" id="req-len">Mindestens 8 Zeichen</div>
+            <div class="pw-req" id="req-upper">Ein Großbuchstabe (A–Z)</div>
+            <div class="pw-req" id="req-lower">Ein Kleinbuchstabe (a–z)</div>
+            <div class="pw-req" id="req-num">Eine Zahl (0–9)</div>
+            <div class="pw-req" id="req-special">Ein Sonderzeichen (!@#$%^&* …)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Passwort bestätigen</label>
+        <div class="pw-toggle">
+          <input class="inp" id="regPw2" type="password" placeholder="Passwort wiederholen" oninput="checkPwMatch()">
+          <button type="button" class="pw-eye" id="pwEyeBtn2" onclick="togglePwVisibility('regPw2','pwEyeBtn2')" title="Passwort anzeigen">👁</button>
+        </div>
+        <div id="pwMatchMsg" style="font-size:11px;margin-top:4px;font-weight:600;"></div>
+      </div>
+
+      <div class="err-msg" id="regErr"></div>
+      <button class="btn btn-gold btn-full" onclick="doRegister()" style="margin-top:10px">Konto erstellen</button>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--text2)">
+        Bereits Mitglied?
+        <span style="color:var(--gold);cursor:pointer;font-weight:600" onclick="showPage('login')">Anmelden</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     ADD COMPANY
+══════════════════════════════════════ -->
+<div id="page-addco" class="page">
+  <div class="max-w-sm">
+    <button class="back-btn" onclick="goHome()">&#8592; Zurück</button>
+    <div class="card">
+      <h2 style="font-size:17px;font-weight:600;margin-bottom:4px">Firma hinzufügen</h2>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem">Tragen Sie eine neue Firma ein, damit andere sie bewerten können</p>
+      <div class="field">
+        <label class="lbl">Firmenname *</label>
+        <input class="inp" id="coNameInp" placeholder="z. B. Muster GmbH" maxlength="80">
+      </div>
+      <div class="field">
+        <label class="lbl">Branche *</label>
+        <select class="inp" id="coCatInp">
+          <option value="">Bitte wählen...</option>
+          <option>Einzelhandel</option><option>Gastronomie</option><option>Dienstleistung</option>
+          <option>Handwerk</option><option>IT &amp; Technik</option><option>Gesundheit</option>
+          <option>Finanzen</option><option>Bildung</option><option>Immobilien</option><option>Sonstiges</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl">Kurzbeschreibung</label>
+        <textarea class="inp" id="coDescInp" placeholder="Was macht diese Firma?" maxlength="250"></textarea>
+      </div>
+      <div class="field">
+        <label class="lbl">Website</label>
+        <input class="inp" id="coWebInp" placeholder="https://beispiel.de" type="url">
+      </div>
+      <div class="err-msg" id="coErr"></div>
+      <button class="btn btn-gold btn-full" onclick="doAddCo()" style="margin-top:6px">Firma eintragen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     COMPANY DETAIL
+══════════════════════════════════════ -->
+<div id="page-company" class="page">
+  <div class="max-w" style="padding-top:1.5rem">
+    <button class="back-btn" onclick="goHome()">&#8592; Zurück zur Übersicht</button>
+    <div class="card" id="coDetailCard"></div>
+    <div id="writeRevSection"></div>
+    <div class="sec-lbl">Alle Bewertungen</div>
+    <div id="coReviews"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     ADMIN
+══════════════════════════════════════ -->
+<div id="page-admin" class="page">
+  <div class="max-w">
+
+    <!-- DASHBOARD -->
+    <div class="admin-sec active" id="admin-dashboard">
+      <h2 style="font-size:16px;font-weight:600;margin-bottom:1rem;color:var(--text)">Dashboard</h2>
+      <div class="dash-grid">
+        <div class="dash-tile"><div class="dash-num" id="adU">0</div><div class="dash-lbl">Benutzer</div></div>
+        <div class="dash-tile"><div class="dash-num" id="adB">0</div><div class="dash-lbl">Gesperrt</div></div>
+        <div class="dash-tile"><div class="dash-num" id="adF">0</div><div class="dash-lbl">Firmen</div></div>
+        <div class="dash-tile"><div class="dash-num" id="adR">0</div><div class="dash-lbl">Bewertungen</div></div>
+        <div class="dash-tile"><div class="dash-num" id="adA">0</div><div class="dash-lbl">Archiviert</div></div>
+      </div>
+      <div class="card" style="padding:1rem 1.25rem">
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">Letzte Aktivitäten</div>
+        <div id="actLog"></div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div class="admin-sec" id="admin-users">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h2 style="font-size:16px;font-weight:600;color:var(--text)">Benutzerverwaltung</h2>
+        <span id="userCountBadge" style="font-size:12px;color:var(--text3)"></span>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden"><div id="userTable"></div></div>
+      <div id="archivedSection"></div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div class="admin-sec" id="admin-reviews">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h2 style="font-size:16px;font-weight:600;color:var(--text)">Bewertungen moderieren</h2>
+        <span id="revCountBadge" style="font-size:12px;color:var(--text3)"></span>
+      </div>
+      <div class="filter-tabs">
+        <button class="ftab active" id="ft-all"   onclick="renderAdminRevs('all')">Alle</button>
+        <button class="ftab" id="ft-low"           onclick="renderAdminRevs('low')">1–2 Sterne</button>
+        <button class="ftab" id="ft-liked"         onclick="renderAdminRevs('liked')">Meist geliked</button>
+        <button class="ftab" id="ft-new"           onclick="renderAdminRevs('new')">Neueste</button>
+      </div>
+      <div id="adminRevList"></div>
+    </div>
+
+    <!-- COMPANIES -->
+    <div class="admin-sec" id="admin-companies">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h2 style="font-size:16px;font-weight:600;color:var(--text)">Firmenverwaltung</h2>
+        <span id="coCountBadge" style="font-size:12px;color:var(--text3)"></span>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden"><div id="adminCoTable"></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ EMAIL CONFIRMATION MODAL ══ -->
+<div class="modal-overlay hidden" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-icon">✉</div>
+    <div class="modal-title">Bitte bestätigen Sie Ihre E-Mail</div>
+    <div class="modal-sub">Wir haben eine Bestätigungsmail an folgende Adresse gesendet:</div>
+    <div class="modal-email-box" id="confirmEmailDisplay"></div>
+    <div class="modal-note" id="confirmNote">
+      Klicken Sie auf den Link in der E-Mail, um Ihr Konto zu aktivieren.
+      Kein Mail erhalten? Bitte prüfen Sie auch Ihren Spam-Ordner.
+    </div>
+    <button class="btn btn-gold btn-full" onclick="closeConfirmModal()">Alles klar – Zur Startseite</button>
+    <div style="margin-top:10px" id="resendBtn">
+      <span style="font-size:12px;color:var(--text3);cursor:pointer" onclick="resendConfirmEmail()">E-Mail erneut senden</span>
+    </div>
+    <div class="toast" id="resendToast" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- JS: config first, then app logic -->
+<script src="emailjs.config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
